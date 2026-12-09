@@ -436,7 +436,19 @@
     </header>
     <div class="sticky">
       <div class="sticky-inner">
-        <p class="field-label" id="week-label">${esc(PLAN.selectLabel)}</p>
+        <div class="sticky-head">
+          <div class="plan-ring" id="plan-ring" role="img" aria-label="0 trenni 24-st tehtud">
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+              <circle class="ring-track" cx="32" cy="32" r="26"></circle>
+              <circle class="ring-value" id="ring-value" cx="32" cy="32" r="26"></circle>
+            </svg>
+            <span class="ring-num" id="ring-num">0</span>
+          </div>
+          <div class="sticky-meta">
+            <p class="field-label" id="week-label">${esc(PLAN.selectLabel)}</p>
+            <p class="ring-caption" id="ring-caption">0 / 24 trenni</p>
+          </div>
+        </div>
         <div class="week-scroller" role="tablist" aria-labelledby="week-label" aria-orientation="horizontal">${weekButtons()}</div>
         <div class="toggle" role="group" aria-label="${esc(PLAN.trackHome)} või ${esc(PLAN.trackGym)}">
           <button type="button" data-track="home" aria-pressed="false">${esc(PLAN.trackHome)}</button>
@@ -482,7 +494,33 @@
     });
   }
 
+  function planSessions() {
+    let done = 0;
+    for (let i = 0; i < 12; i += 1) {
+      if (state.checks[`w${i}-${state.track}-A-done`]) done += 1;
+      if (state.checks[`w${i}-${state.track}-B-done`]) done += 1;
+    }
+    return { done, total: 24 };
+  }
+
+  function updatePlanRing() {
+    const { done, total } = planSessions();
+    const ring = document.getElementById("ring-value");
+    const num = document.getElementById("ring-num");
+    const cap = document.getElementById("ring-caption");
+    const wrap = document.getElementById("plan-ring");
+    const length = 2 * Math.PI * 26;
+    if (ring) {
+      ring.style.strokeDasharray = String(length);
+      ring.style.strokeDashoffset = String(length * (1 - done / total));
+    }
+    if (num) num.textContent = String(done);
+    if (cap) cap.textContent = `${done} / ${total} trenni`;
+    if (wrap) wrap.setAttribute("aria-label", `${done} trenni ${total}-st tehtud`);
+  }
+
   function refreshProgress() {
+    updatePlanRing();
     document.querySelectorAll("details").forEach((details) => {
       const boxes = [...details.querySelectorAll(".setbox")];
       const done = boxes.filter((boxEl) => boxEl.checked).length;
