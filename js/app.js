@@ -420,9 +420,8 @@
     return `<header class="site-header">
       <div class="site-header-inner">
         <div class="title-row">
-          <span class="control-mark" aria-hidden="true"></span>
           <div>
-            <h1>${esc(PLAN.pageTitle)}</h1>
+            <h1 data-enter>${esc(PLAN.pageTitle)}</h1>
             <p class="meta">${esc(PLAN.pageMeta)}</p>
           </div>
         </div>
