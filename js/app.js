@@ -12,7 +12,7 @@
 
   const state = {
     week: 0,
-    track: "home",
+    track: "gym",
     session: "A",
     checks: {},
     prefs: { warningOpen: true },
@@ -164,6 +164,13 @@
     return notes.map((note) => `<p class="fine">${esc(note)}</p>`).join("");
   }
 
+  function videoBlock(name) {
+    const vids = (globalThis.videoMatches ? globalThis.videoMatches(name) : []);
+    if (!vids.length) return "";
+    const buttons = vids.map((video) => `<button type="button" class="video-btn" data-video="${esc(video.id)}" data-vtitle="${esc(video.title)}" data-vauthor="${esc(video.author)}"><span>Vaata videot</span><span class="video-src">${esc(video.author)}</span></button>`).join("");
+    return `<div class="video-block">${buttons}<div class="video-slot" hidden></div></div>`;
+  }
+
   function exerciseCard(ex, track, key, kicker) {
     const name = track === "gym" ? ex.gym : ex.home;
     const meta = parseDetail(ex.detail);
@@ -173,6 +180,7 @@
       <h3 class="ex-name">${esc(name)}</h3>
       ${badgeHTML(meta)}
       ${notesHTML(meta.notes)}
+      ${videoBlock(name)}
       ${ex.lead ? checksHTML(key, ex.lead) : ""}
     </article>`;
   }
@@ -188,6 +196,7 @@
     return `<article class="card plyo" data-card="${esc(key)}">
       <p class="rx"><span class="num">${esc(plyo.lead)}</span> <span class="unit">kontakti</span></p>
       <h3 class="ex-name">${esc(title)}</h3>
+      ${videoBlock(plyo.title)}
       ${segs}
       ${badgeHTML({ rest: parsed.rest, rpe: "" })}
       ${notesHTML(parsed.notes)}
@@ -202,7 +211,10 @@
         if (!notes.includes(note)) notes.push(note);
       });
     });
-    const list = items.map((ex) => `<li>${esc(track === "gym" ? ex.gym : ex.home)}</li>`).join("");
+    const list = items.map((ex) => {
+      const name = track === "gym" ? ex.gym : ex.home;
+      return `<li><span class="circuit-name">${esc(name)}</span>${videoBlock(name)}</li>`;
+    }).join("");
     const lead = items[0] && items[0].lead ? items[0].lead : "";
     return `<article class="card circuit" data-card="${esc(key)}">
       ${lead ? `<p class="rx">${esc(lead)}</p>` : ""}
@@ -225,6 +237,7 @@
         return `<article class="card" data-card="${esc(`${base}-${idx}`)}">
           ${parsed.kind === "rounds" ? `<p class="rx">${esc(row.lead)}</p>` : ""}
           <h3 class="ex-name">${esc(row.title)}</h3>
+          ${videoBlock(row.title)}
           ${setRow(`${base}-${idx}`, rounds, (i) => `Ring ${i + 1}`)}
         </article>`;
       }
@@ -315,6 +328,7 @@
       <div>
         <p class="ref-title">${esc(row.title)}</p>
         ${row.detail ? detailHTML(row.detail) : ""}
+        ${videoBlock(row.title)}
       </div>
     </li>`).join("")}</ul>`;
   }
@@ -632,7 +646,45 @@
     centerWeek();
   }
 
+  function playerHTML(id, title) {
+    const src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0`;
+    const watch = `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
+    return `<div class="video-frame"><iframe src="${src}" title="${esc(title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div><a class="video-fallback" href="${watch}" target="_blank" rel="noopener noreferrer">Ava YouTube'is</a><button type="button" class="video-close">Sulge</button>`;
+  }
+
+  function togglePlayer(btn) {
+    const block = btn.closest(".video-block");
+    if (!block) return;
+    const slot = block.querySelector(".video-slot");
+    const id = btn.dataset.video;
+    const open = slot.dataset.open === id && !slot.hidden;
+    document.querySelectorAll(".video-slot").forEach((other) => {
+      other.hidden = true;
+      other.dataset.open = "";
+      other.innerHTML = "";
+    });
+    if (open) return;
+    slot.innerHTML = playerHTML(id, btn.dataset.vtitle || "Video");
+    slot.dataset.open = id;
+    slot.hidden = false;
+  }
+
   function onClick(event) {
+    const videoBtn = event.target.closest(".video-btn");
+    if (videoBtn) {
+      togglePlayer(videoBtn);
+      return;
+    }
+    const videoClose = event.target.closest(".video-close");
+    if (videoClose) {
+      const slot = videoClose.closest(".video-slot");
+      if (slot) {
+        slot.hidden = true;
+        slot.dataset.open = "";
+        slot.innerHTML = "";
+      }
+      return;
+    }
     const weekBtn = event.target.closest(".week-btn");
     if (weekBtn) {
       setWeek(Number(weekBtn.dataset.week));
